@@ -21,7 +21,11 @@ mod utils;
 /// the runtime and networking stack.
 #[tokio::main]
 async fn main() -> Result<()> {
-    tracing_subscriber::fmt::init();
+    let fmt = tracing_subscriber::fmt::format().with_ansi(false).compact();
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .event_format(fmt)
+        .init();
 
     let params = parse_cli_params();
 
@@ -163,12 +167,12 @@ async fn load_node(params: LoadParams) -> Result<()> {
 
     let batch_pool = BatchPool::<SmallRng>::new(
         apis,
-        params.ethexe_node.clone(),
+        params.ethexe_nodes.clone(),
         params.workers,
         params.batch_size,
         send_message_multicall,
         rx.resubscribe(),
-    );
+    )?;
 
     let run_result = tokio::select! {
         r = utils::listen_blocks(tx, provider.root().clone()) => r,
